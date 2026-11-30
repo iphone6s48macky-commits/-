@@ -147,7 +147,10 @@ def title_overlay(car, lines, sub):
     lay.alpha_composite(band, (0, 270))
     pill(lay, W // 2, 330, car, font("xbold", 40), ph=72)
     y = 460
-    f = font("black", 118 if max(len(t) for t in lines) <= 7 else 104)
+    size = 118
+    while size > 70 and max(tsize(t, font("black", size))[0] for t in lines) > 940:
+        size -= 4
+    f = font("black", size)
     for t in lines:
         w, h, _, _ = tsize(t, f)
         draw_text(lay, ((W - w) // 2, y), t, f, stroke=3, stroke_fill=(60, 60, 60))
