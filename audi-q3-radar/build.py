@@ -212,8 +212,58 @@ def main_cinzel():
     print("wrote", out)
 
 
+# ---------------------------------------------------------------- 文字サイズ調整 (スマホで読みやすく、ただし大きすぎない)
+def enlarge():
+    """小さい文字ほど大きく、大見出しは控えめに拡大。横幅は 940px に収める。"""
+    C.BRAND_SIZE = 27
+    for i, e in enumerate(elements):
+        if isinstance(e, Chapter):
+            it = e.items
+            elements[i] = Chapter(it[0].text, it[2].text, it[0].t_in, it[0].t_out, k=1.25)
+        elif isinstance(e, Pill):
+            e.size = 50; e.f = C.font(e.fname, 50)
+        elif isinstance(e, Text):
+            if e.fname.startswith("jp"):
+                k = 1.2 if e.size < 48 else 1.12
+            elif e.size >= 90:
+                k = 1.08          # AUDI Q3 / POWER ON / INSTALLED は控えめ
+            elif e.size >= 50:
+                k = 1.15
+            else:
+                k = 1.28          # PRESENTS / Yupiteru / STARTING UP / クレジット等の小さい文字
+            e.set_font(e.fname, size=int(round(e.size * k)))
+            # 横幅チェック: 最終字間で 940px を超えたら縮める
+            while True:
+                tw = C.text_width(e.text, e.f, e.track1 * e.size) * e.sx
+                if tw <= 940 or e.size < 20: break
+                e.set_font(e.fname, size=e.size - 2)
+    # 見出しと日本語が重ならないよう、同時に出る下の行を押し下げる
+    texts = [e for e in elements if isinstance(e, Text)]
+    for lo in texts:
+        for hi in texts:
+            if hi is lo or not (hi.t_in < lo.t_out and lo.t_in < hi.t_out) or hi.y >= lo.y:
+                continue
+            hb = hi.y + hi.f.getbbox(hi.text)[3]
+            lt = lo.y + lo.f.getbbox(lo.text)[1]
+            gap = 22 if hi.size < 40 else 30
+            if lt < hb + gap:
+                lo.y += (hb + gap) - lt
+
+
+def main_layers():
+    """文字を大きくした Cinzel 版を、Premiere 用レイヤー + 完成 MP4 で書き出す"""
+    wav = os.path.join(HERE, "media", "bgm.wav")
+    out = C.render_layers(shots, elements, HERE, NAME + "_big", flashes=flashes, glows=glows,
+                          xfade={10: 10}, bgm=wav, brand_from=T[3], brand_to=T[10],
+                          seq_name="AudiQ3_レーダー探知機取付_文字大")
+    print("wrote", out)
+
+
 if __name__ == "__main__":
-    if "--cinzel" in sys.argv and "--preview" in sys.argv: use_cinzel(); preview()
+    if "--big" in sys.argv: use_cinzel(); enlarge()
+    if "--big" in sys.argv and "--preview" in sys.argv: preview()
+    elif "--big" in sys.argv and "--layers" in sys.argv: main_layers()
+    elif "--cinzel" in sys.argv and "--preview" in sys.argv: use_cinzel(); preview()
     elif "--cinzel" in sys.argv: main_cinzel()
     elif "--preview" in sys.argv: preview()
     elif "--no-english" in sys.argv: main_no_english()

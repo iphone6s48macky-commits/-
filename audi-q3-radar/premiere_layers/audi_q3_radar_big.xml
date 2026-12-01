@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE xmeml>
+<xmeml version="4">
+  <sequence id="seq"><name>AudiQ3_レーダー探知機取付_文字大</name><duration>756</duration><rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate>
+    <media>
+      <video>
+        <format><samplecharacteristics><rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate><width>1080</width><height>1920</height>
+          <pixelaspectratio>square</pixelaspectratio><fielddominance>none</fielddominance></samplecharacteristics></format>
+        <track>
+          <clipitem id="v1-0"><name>bg_01_rings.mp4</name><enabled>TRUE</enabled><duration>72</duration><rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate>
+            <start>0</start><end>72</end><in>0</in><out>72</out>
+            <file id="f-v1-0"><name>bg_01_rings.mp4</name><pathurl>media/bg_01_rings.mp4</pathurl><rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate><duration>72</duration>
+              <media><video><samplecharacteristics><width>1080</width><height>1920</height></samplecharacteristics></video></media>
+            </file>
+          </clipitem>
+          <clipitem id="v1-1"><name>bg_02_front.mp4</name><enabled>TRUE</enabled><duration>72</duration><rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate>
+            <start>72</start><end>144</end><in>0</in><out>72</out>
+            <file id="f-v1-1"><name>bg_02_front.mp4</name><pathurl>media/bg_02_front.mp4</pathurl><rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate><duration>72</duration>
+              <media><video><samplecharacteristics><width>1080</width><height>1920</height></samplecharacteristics></video></media>
+            </file>
+          </clipitem>
+          <clipitem id="v1-2"><name>bg_03_device.mp4</name><enabled>TRUE</enabled><duration>54</duration><rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate>
+            <start>144</start><end>198</end><in>0</in><out>54</out>
+            <file id="f-v1-2"><name>bg_03_device.mp4</name><pathurl>media/bg_03_device.mp4</pathurl><rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate><duration>54</duration>
+              <media><video><samplecharacteristics><width>1080</width><height>1920</height></samplecharacteristics></video></media>
+            </file>
+          </clipitem>
+          <clipitem id="v1-3"><name>bg_04_device2.mp4</name><enabled>TRUE</enabled><duration>36</duration><rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate>
+            <start>198</start><end>234</end><in>0</in><out>36</out>
+            <file id="f-v1-3"><name>bg_04_device2.mp4</name><pathurl>media/bg_04_device2.mp4</pathurl><rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate><duration>36</duration>
+              <media><video><samplecharacteristics><width>1080</width><height>1920</height></samplecharacteristics></video></media>
+            </file>
+          </clipitem>
+          <clipitem id="v1-4"><name>bg_05_before.mp4</name><enabled>TRUE</enabled><duration>54</duration><rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate>
+            <start>234</start><end>288</end><in>0</in><out>54</out>
+            <file id="f-v1-4"><name>bg_05_before.mp4</name><pathurl>media/bg_05_before.mp4</pathurl><rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate><duration>54</duration>
+              <media><video><samplecharacteristics><width>1080</width><height>1920</height></samplecharacteristics></video></media>
+            </file>
+          </clipitem>
+          <clipitem id="v1-5"><name>bg_06_wiring.mp4</name><enabled>TRUE</enabled><duration>54</duration><rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate>
+            <start>288</start><end>342</end><in>0</in><out>54</out>
+            <file id="f-v1-5"><name>bg_06_wiring.mp4</name><pathurl>media/bg_06_wiring.mp4</pathurl><rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate><duration>54</duration>
+              <media><video><samplecharacteristics><width>1080</width><height>1920</height></samplecharacteristics></video></media>
+            </file>
+          </clipitem>
+          <clipitem id="v1-6"><name>bg_07_pillar.mp4</name><enabled>TRUE</enabled><duration>54</duration><rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate>
+            <start>342</start><end>396</end><in>0</in><out>54</out>
+            <file id="f-v1-6"><name>bg_07_pillar.mp4</name><pathurl>media/bg_07_pillar.mp4</pathurl><rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate><duration>54</duration>
+              <media><video><samplecharacteristics><width>1080</width><height>1920</height></samplecharacteristics></video></media>
+            </file>
+          </clipitem>
+          <clipitem id="v1-7"><name>bg_08_poweron.mp4</name><enabled>TRUE</enabled><duration>144</duration><rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate>
+            <start>396</start><end>540</end><in>0</in><out>144</out>
+            <file id="f-v1-7"><name>bg_08_poweron.mp4</name><pathurl>media/bg_08_poweron.mp4</pathurl><rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate><duration>144</duration>
+              <media><video><samplecharacteristics><width>1080</width><height>1920</height></samplecharacteristics></video></media>
+            </file>
+          </clipitem>
+          <clipitem id="v1-8"><name>bg_09_ready.mp4</name><enabled>TRUE</enabled><duration>54</duration><rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate>
+            <start>540</start><end>594</end><in>0</in><out>54</out>
+            <file id="f-v1-8"><name>bg_09_ready.mp4</name><pathurl>media/bg_09_ready.mp4</pathurl><rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate><duration>54</duration>
+              <media><video><samplecharacteristics><width>1080</width><height>1920</height></samplecharacteristics></video></media>
+            </file>
+          </clipitem>
+          <clipitem id="v1-9"><name>bg_10_finish.mp4</name><enabled>TRUE</enabled><duration>72</duration><rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate>
+            <start>594</start><end>666</end><in>0</in><out>72</out>
+            <file id="f-v1-9"><name>bg_10_finish.mp4</name><pathurl>media/bg_10_finish.mp4</pathurl><rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate><duration>72</duration>
+              <media><video><samplecharacteristics><width>1080</width><height>1920</height></samplecharacteristics></video></media>
+            </file>
+          </clipitem>
+          <clipitem id="v1-10"><name>bg_11_end.mp4</name><enabled>TRUE</enabled><duration>90</duration><rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate>
+            <start>666</start><end>756</end><in>0</in><out>90</out>
+            <file id="f-v1-10"><name>bg_11_end.mp4</name><pathurl>media/bg_11_end.mp4</pathurl><rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate><duration>90</duration>
+              <media><video><samplecharacteristics><width>1080</width><height>1920</height></samplecharacteristics></video></media>
+            </file>
+          </clipitem>
+        </track>
+        <track>
+          <clipitem id="v2-0"><name>text_01_rings.mov</name><enabled>TRUE</enabled><duration>72</duration><rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate>
+            <start>0</start><end>72</end><in>0</in><out>72</out>
+            <file id="f-v2-0"><name>text_01_rings.mov</name><pathurl>media/text_01_rings.mov</pathurl><rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate><duration>72</duration>
+              <media><video><samplecharacteristics><width>1080</width><height>1920</height></samplecharacteristics></video></media>
+            </file>
+          </clipitem>
+          <clipitem id="v2-1"><name>text_02_front.mov</name><enabled>TRUE</enabled><duration>72</duration><rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate>
+            <start>72</start><end>144</end><in>0</in><out>72</out>
+            <file id="f-v2-1"><name>text_02_front.mov</name><pathurl>media/text_02_front.mov</pathurl><rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate><duration>72</duration>
+              <media><video><samplecharacteristics><width>1080</width><height>1920</height></samplecharacteristics></video></media>
+            </file>
+          </clipitem>
+          <clipitem id="v2-2"><name>text_03_device.mov</name><enabled>TRUE</enabled><duration>54</duration><rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate>
+            <start>144</start><end>198</end><in>0</in><out>54</out>
+            <file id="f-v2-2"><name>text_03_device.mov</name><pathurl>media/text_03_device.mov</pathurl><rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate><duration>54</duration>
+              <media><video><samplecharacteristics><width>1080</width><height>1920</height></samplecharacteristics></video></media>
+            </file>
+          </clipitem>
+          <clipitem id="v2-3"><name>text_04_device2.mov</name><enabled>TRUE</enabled><duration>36</duration><rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate>
+            <start>198</start><end>234</end><in>0</in><out>36</out>
+            <file id="f-v2-3"><name>text_04_device2.mov</name><pathurl>media/text_04_device2.mov</pathurl><rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate><duration>36</duration>
+              <media><video><samplecharacteristics><width>1080</width><height>1920</height></samplecharacteristics></video></media>
+            </file>
+          </clipitem>
+          <clipitem id="v2-4"><name>text_05_before.mov</name><enabled>TRUE</enabled><duration>54</duration><rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate>
+            <start>234</start><end>288</end><in>0</in><out>54</out>
+            <file id="f-v2-4"><name>text_05_before.mov</name><pathurl>media/text_05_before.mov</pathurl><rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate><duration>54</duration>
+              <media><video><samplecharacteristics><width>1080</width><height>1920</height></samplecharacteristics></video></media>
+            </file>
+          </clipitem>
+          <clipitem id="v2-5"><name>text_06_wiring.mov</name><enabled>TRUE</enabled><duration>54</duration><rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate>
+            <start>288</start><end>342</end><in>0</in><out>54</out>
+            <file id="f-v2-5"><name>text_06_wiring.mov</name><pathurl>media/text_06_wiring.mov</pathurl><rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate><duration>54</duration>
+              <media><video><samplecharacteristics><width>1080</width><height>1920</height></samplecharacteristics></video></media>
+            </file>
+          </clipitem>
+          <clipitem id="v2-6"><name>text_07_pillar.mov</name><enabled>TRUE</enabled><duration>54</duration><rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate>
+            <start>342</start><end>396</end><in>0</in><out>54</out>
+            <file id="f-v2-6"><name>text_07_pillar.mov</name><pathurl>media/text_07_pillar.mov</pathurl><rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate><duration>54</duration>
+              <media><video><samplecharacteristics><width>1080</width><height>1920</height></samplecharacteristics></video></media>
+            </file>
+          </clipitem>
+          <clipitem id="v2-7"><name>text_08_poweron.mov</name><enabled>TRUE</enabled><duration>144</duration><rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate>
+            <start>396</start><end>540</end><in>0</in><out>144</out>
+            <file id="f-v2-7"><name>text_08_poweron.mov</name><pathurl>media/text_08_poweron.mov</pathurl><rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate><duration>144</duration>
+              <media><video><samplecharacteristics><width>1080</width><height>1920</height></samplecharacteristics></video></media>
+            </file>
+          </clipitem>
+          <clipitem id="v2-8"><name>text_09_ready.mov</name><enabled>TRUE</enabled><duration>54</duration><rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate>
+            <start>540</start><end>594</end><in>0</in><out>54</out>
+            <file id="f-v2-8"><name>text_09_ready.mov</name><pathurl>media/text_09_ready.mov</pathurl><rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate><duration>54</duration>
+              <media><video><samplecharacteristics><width>1080</width><height>1920</height></samplecharacteristics></video></media>
+            </file>
+          </clipitem>
+          <clipitem id="v2-9"><name>text_10_finish.mov</name><enabled>TRUE</enabled><duration>72</duration><rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate>
+            <start>594</start><end>666</end><in>0</in><out>72</out>
+            <file id="f-v2-9"><name>text_10_finish.mov</name><pathurl>media/text_10_finish.mov</pathurl><rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate><duration>72</duration>
+              <media><video><samplecharacteristics><width>1080</width><height>1920</height></samplecharacteristics></video></media>
+            </file>
+          </clipitem>
+          <clipitem id="v2-10"><name>text_11_end.mov</name><enabled>TRUE</enabled><duration>90</duration><rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate>
+            <start>666</start><end>756</end><in>0</in><out>90</out>
+            <file id="f-v2-10"><name>text_11_end.mov</name><pathurl>media/text_11_end.mov</pathurl><rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate><duration>90</duration>
+              <media><video><samplecharacteristics><width>1080</width><height>1920</height></samplecharacteristics></video></media>
+            </file>
+          </clipitem>
+        </track>
+      </video>
+      <audio>
+        <numOutputChannels>2</numOutputChannels>
+        <format><samplecharacteristics><depth>16</depth><samplerate>48000</samplerate></samplecharacteristics></format>
+        <track>
+          <clipitem id="bgm"><name>bgm.wav</name><enabled>TRUE</enabled><duration>756</duration><rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate>
+            <start>0</start><end>756</end><in>0</in><out>756</out>
+            <file id="f-bgm"><name>bgm.wav</name><pathurl>media/bgm.wav</pathurl><rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate><duration>756</duration>
+              <media><audio><samplecharacteristics><depth>16</depth><samplerate>48000</samplerate></samplecharacteristics>
+                <channelcount>2</channelcount></audio></media></file>
+            <sourcetrack><mediatype>audio</mediatype><trackindex>1</trackindex></sourcetrack>
+          </clipitem>
+        </track>
+      </audio>
+    </media>
+  </sequence>
+</xmeml>

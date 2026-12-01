@@ -15,6 +15,7 @@ LIB = os.path.dirname(os.path.abspath(__file__))
 WHITE = (255, 255, 255)
 ACCENT = (226, 20, 38)     # S line レッドに近い差し色 (ごく控えめに使う)
 SHOP = "macky's car shop"
+BRAND_SIZE = 22   # 右上の店名の文字サイズ
 
 _fcache = {}
 def font(name, size):
@@ -125,14 +126,15 @@ class Line:
 
 
 class Chapter:
-    """左上のチャプター表記  例: 02 ― BEFORE"""
-    def __init__(self, num, label, t_in, t_out):
+    """左上のチャプター表記  例: 02 ― BEFORE   (k: 大きさの倍率)"""
+    def __init__(self, num, label, t_in, t_out, k=1.0):
         self.items = [
-            Text(num, "mont-sb", 30, 150, t_in, t_out, x=64, anchor="left", track0=0.3, track1=0.12,
+            Text(num, "mont-sb", int(30 * k), 150, t_in, t_out, x=64, anchor="left", track0=0.3, track1=0.12,
                  color=ACCENT, rise=10, dur_in=0.5),
-            Line(170, 46, t_in + 0.1, t_out, x=122, thick=2, color=WHITE, anchor="left", dur_in=0.5),
-            Text(label, "mont-m", 24, 155, t_in + 0.1, t_out, x=186, anchor="left", track0=0.6,
-                 track1=0.35, alpha=0.9, rise=10, dur_in=0.6),
+            Line(150 + int(20 * k), int(46 * k), t_in + 0.1, t_out, x=64 + int(58 * k), thick=2, color=WHITE,
+                 anchor="left", dur_in=0.5),
+            Text(label, "mont-m", int(24 * k), 150 + int(5 * k), t_in + 0.1, t_out, x=64 + int(122 * k),
+                 anchor="left", track0=0.6, track1=0.35, alpha=0.9, rise=10, dur_in=0.6),
         ]
 
     def render(self, layer, t):
@@ -411,9 +413,9 @@ def render(shots, elements, out_dir, name, flashes=(), glows=(), xfade=None, bgm
         # 上部ブランド表記
         if brand_from is not None and brand_from <= t <= brand_to:
             a = min(1, (t - brand_from) / 0.6) * min(1, (brand_to - t) / 0.4)
-            f = font("mont-m", 22)
-            tw = text_width(SHOP.upper(), f, 22 * 0.5)
-            draw_tracked(lay, W - 64 - tw, 158, SHOP.upper(), f, 22 * 0.5, (255, 255, 255, int(200 * a)))
+            f = font("mont-m", BRAND_SIZE)
+            tw = text_width(SHOP.upper(), f, BRAND_SIZE * 0.5)
+            draw_tracked(lay, W - 64 - tw, 156, SHOP.upper(), f, BRAND_SIZE * 0.5, (255, 255, 255, int(200 * a)))
         img.alpha_composite(lay)
         img = img.convert("RGB")
         for (ft, fd, st) in flashes:
@@ -502,3 +504,113 @@ def write_xml(path, name, total, v1, v2, bgm_file=None):
 """
     with open(path, "w", encoding="utf-8") as f:
         f.write(xml)
+
+
+# ------------------------------------------------------------------ レイヤー分け書き出し (Premiere 用)
+def render_layers(shots, elements, out_dir, name, flashes=(), glows=(), xfade=None, bgm=None,
+                  brand_from=None, brand_to=None, seq_name=None):
+    """背景 (写真/動画+演出) と 文字 (透過・アニメ付き) をカットごとに別クリップで書き出し、
+    Premiere 用 XML と、合成済みの完成 MP4 を作る。
+      out_dir/premiere_layers/bg_XX_label.mp4      … V1
+      out_dir/premiere_layers/text_XX_label.mov    … V2 (ProRes 4444, 透過)
+      out_dir/premiere_layers/bgm.wav              … A1
+      out_dir/premiere_layers/<name>.xml
+      out_dir/<name>.mp4                           … 完成版"""
+    xfade = xfade or {}
+    ldir = os.path.join(out_dir, "premiere_layers")
+    tmp = os.path.join(out_dir, "_layers_tmp")
+    shutil.rmtree(tmp, ignore_errors=True)
+    os.makedirs(ldir, exist_ok=True)
+    starts = []
+    t = 0.0
+    for s in shots:
+        starts.append(t); t += s.dur
+    total = int(round(t * FPS))
+    sf = [int(round(x * FPS)) for x in starts] + [total]
+    vig, grad, grains = vignette(), gradients(), grain_frames()
+    for i in range(len(shots)):
+        os.makedirs(os.path.join(tmp, f"bg{i}")); os.makedirs(os.path.join(tmp, f"tx{i}"))
+    os.makedirs(os.path.join(tmp, "final"))
+
+    def shot_frame(i, fr):
+        s = shots[i]
+        n = int(round(s.dur * FPS))
+        return s.frame(max(0, min(fr - sf[i], n + 20)), n)
+
+    for fr in range(total):
+        t = fr / FPS
+        i = max(j for j in range(len(shots)) if sf[j] <= fr)
+        img = shot_frame(i, fr)
+        if i + 1 < len(shots):
+            xf = xfade.get(i + 1, 0)
+            if xf and fr >= sf[i + 1] - xf:
+                a = (fr - (sf[i + 1] - xf)) / xf
+                img = Image.blend(img, shot_frame(i + 1, sf[i + 1]), ease_io(a))
+        for (gt, gd) in glows:
+            if gt <= t <= gt + gd:
+                p = 1 - (t - gt) / gd
+                bl = img.point(lambda v: max(0, v - 150) * 2).filter(ImageFilter.GaussianBlur(28))
+                img = ImageChops.add(img, ImageEnhance.Brightness(bl).enhance(1.6 * p))
+        img = img.convert("RGBA")
+        img.alpha_composite(getattr(shots[i], "grad", None) or grad)
+        img.alpha_composite(vig)
+        img = img.convert("RGB")
+        for (ft, fd, st) in flashes:
+            if ft <= t <= ft + fd:
+                p = (1 - (t - ft) / fd) ** 2 * st
+                img = Image.blend(img, Image.new("RGB", (W, H), WHITE), p)
+        img = apply_grain(img, grains[fr % len(grains)])
+        if fr < 8:
+            img = Image.blend(Image.new("RGB", (W, H)), img, fr / 8)
+        if fr > total - 18:
+            img = Image.blend(Image.new("RGB", (W, H)), img, (total - fr) / 18)
+        lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        for e in elements:
+            e.render(lay, t)
+        if brand_from is not None and brand_from <= t <= brand_to:
+            a = min(1, (t - brand_from) / 0.6) * min(1, (brand_to - t) / 0.4)
+            f = font("mont-m", BRAND_SIZE)
+            tw = text_width(SHOP.upper(), f, BRAND_SIZE * 0.5)
+            draw_tracked(lay, W - 64 - tw, 156, SHOP.upper(), f, BRAND_SIZE * 0.5, (255, 255, 255, int(200 * a)))
+        if fr > total - 18:   # 最後のフェードアウトは文字にも
+            r, g, b, al = lay.split()
+            lay = Image.merge("RGBA", (r, g, b, al.point(lambda v: int(v * (total - fr) / 18))))
+        k = fr - sf[i]
+        img.save(os.path.join(tmp, f"bg{i}", f"{k:04d}.jpg"), quality=94)
+        lay.save(os.path.join(tmp, f"tx{i}", f"{k:04d}.png"), compress_level=1)
+        fin = img.convert("RGBA"); fin.alpha_composite(lay)
+        fin.convert("RGB").save(os.path.join(tmp, "final", f"{fr:04d}.jpg"), quality=94)
+        if fr % 60 == 0:
+            print("frame", fr, "/", total, flush=True)
+
+    v1, v2 = [], []
+    for i, s in enumerate(shots):
+        lab = getattr(s, "label", f"shot{i+1}")
+        bgf, txf = f"bg_{i+1:02d}_{lab}.mp4", f"text_{i+1:02d}_{lab}.mov"
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(FPS), "-i",
+                        os.path.join(tmp, f"bg{i}", "%04d.jpg"), "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                        "-crf", "17", "-preset", "medium", os.path.join(ldir, bgf)], check=True)
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(FPS), "-i",
+                        os.path.join(tmp, f"tx{i}", "%04d.png"), "-c:v", "prores_ks", "-profile:v", "4444",
+                        "-pix_fmt", "yuva444p10le", "-vendor", "apl0", os.path.join(ldir, txf)], check=True)
+        n = sf[i + 1] - sf[i]
+        v1.append((bgf, sf[i], n)); v2.append((txf, sf[i], n))
+    silent = os.path.join(tmp, "silent.mp4")
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(FPS), "-i",
+                    os.path.join(tmp, "final", "%04d.jpg"), "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                    "-crf", "20", "-maxrate", "11M", "-bufsize", "22M", "-preset", "slow", "-tune", "film",
+                    silent], check=True)
+    out = os.path.join(out_dir, f"{name}.mp4")
+    if bgm:
+        shutil.copy(bgm, os.path.join(ldir, "bgm.wav"))
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", silent, "-i", bgm, "-map", "0:v",
+                        "-map", "1:a", "-c:v", "copy", "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-ar", "48000",
+                        "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", out], check=True)
+    else:
+        shutil.copy(silent, out)
+    write_xml(os.path.join(ldir, f"{name}.xml"), seq_name or name, total, v1, v2, "bgm.wav" if bgm else None)
+    shutil.rmtree(tmp)
+    for s in shots:
+        if isinstance(s, VideoShot):
+            shutil.rmtree(s.dir, ignore_errors=True)
+    return out
