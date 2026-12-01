@@ -153,5 +153,49 @@ def main():
     print("wrote", out)
 
 
+
+
+# ---------------------------------------------------------------- 英字テロップ抜き版 (Premiere で Aviano 等を当てる用)
+def _srt_time(t):
+    ms = int(round(t * 1000))
+    return f"{ms//3600000:02d}:{ms//60000%60:02d}:{ms//1000%60:02d},{ms%1000:03d}"
+
+
+def main_no_english():
+    """英字の見出しテロップ (Montserrat の Text) だけを外して書き出し、
+    外したテロップを SRT 2本 + 設定ガイドとして出力する。
+    チャプター表記・右上の店名・エンドカード最下部のクレジットは残す。"""
+    keep, removed = [], []
+    for e in elements:
+        if isinstance(e, Text) and e.fname.startswith("mont") and "/" not in e.text:
+            removed.append(e)
+        else:
+            keep.append(e)
+    removed.sort(key=lambda e: e.t_in)
+    # 同時に出る小さい行 (サイズ32以下) は別トラック
+    main_t = [e for e in removed if e.size > 32]
+    sub_t = [e for e in removed if e.size <= 32]
+    outdir = os.path.join(HERE, "premiere_aviano"); os.makedirs(outdir, exist_ok=True)
+    for name, lst in (("english_titles_main.srt", main_t), ("english_titles_small.srt", sub_t)):
+        with open(os.path.join(outdir, name), "w", encoding="utf-8") as f:
+            for i, e in enumerate(lst, 1):
+                t1 = min(e.t_out, TOTAL)
+                f.write(f"{i}\n{_srt_time(e.t_in)} --> {_srt_time(t1)}\n{e.text}\n\n")
+    rows = []
+    for e in removed:
+        col = "白" if e.color == C.WHITE else "濃いグレー #1C1E24（白いボディの上）"
+        rows.append(f"| {_srt_time(e.t_in)[3:8].replace(',', '.')} | {e.text} | "
+                    f"{'メイン' if e.size > 32 else '小'} | {e.size}px | {e.y}px | {int(e.track1*1000)} | {col} |")
+    with open(os.path.join(outdir, "rows.md"), "w", encoding="utf-8") as f:
+        f.write("\n".join(rows))
+    wav = os.path.join(HERE, "media", "bgm.wav")
+    out, _, _ = C.render(shots, keep, HERE, NAME + "_noEN", flashes=flashes, glows=glows,
+                         xfade={10: 10}, bgm=wav, brand_from=T[3], brand_to=T[10])
+    os.replace(out, os.path.join(outdir, os.path.basename(out)))
+    print("wrote", outdir)
+
+
 if __name__ == "__main__":
-    preview() if "--preview" in sys.argv else main()
+    if "--preview" in sys.argv: preview()
+    elif "--no-english" in sys.argv: main_no_english()
+    else: main()
