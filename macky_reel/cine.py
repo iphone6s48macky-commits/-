@@ -24,7 +24,8 @@ def font(name, size):
         file = {"mont-xl": "Montserrat_200ExtraLight", "mont-l": "Montserrat_300Light",
                 "mont-m": "Montserrat_500Medium", "mont-sb": "Montserrat_600SemiBold",
                 "jp-l": "NotoSansJP_300Light", "jp-r": "NotoSansJP_400Regular",
-                "jp-m": "NotoSansJP_500Medium", "jp-b": "NotoSansJP_700Bold"}[name]
+                "jp-m": "NotoSansJP_500Medium", "jp-b": "NotoSansJP_700Bold",
+                "cinzel": "Cinzel_400Regular"}[name]
         _fcache[key] = ImageFont.truetype(os.path.join(LIB, "fonts", file + ".ttf"), size)
     return _fcache[key]
 
@@ -55,12 +56,19 @@ def draw_tracked(layer, x, y, text, f, tracking, fill):
 class Text:
     """アニメーション付きテキスト1行
     anchor: 'center' | 'left' | 'right'   y: ベースライン上端
-    track0→track1: 字間 (フォントサイズ比) をアニメーション"""
+    track0→track1: 字間 (フォントサイズ比) をアニメーション
+    sx: 横方向の伸縮 (ワイドな書体を再現するため。1.0 = そのまま)"""
     def __init__(self, text, fname, size, y, t_in, t_out, x=W // 2, anchor="center",
                  track0=0.45, track1=0.18, color=WHITE, alpha=1.0, dur_in=0.7, dur_out=0.35,
-                 rise=24, shadow=True, glow=False):
+                 rise=24, shadow=True, glow=False, sx=1.0):
         self.__dict__.update(locals()); del self.__dict__["self"]
         self.f = font(fname, size)
+
+    def set_font(self, fname, size=None, sx=None):
+        self.fname = fname
+        if size: self.size = size
+        if sx: self.sx = sx
+        self.f = font(fname, self.size)
 
     def render(self, layer, t):
         if t < self.t_in or t > self.t_out:
@@ -72,18 +80,31 @@ class Text:
             return
         tr = (self.track0 + (self.track1 - self.track0) * pin) * self.size
         tw = text_width(self.text, self.f, tr)
-        x = {"center": self.x - tw / 2, "left": self.x, "right": self.x - tw}[self.anchor]
+        # 文字の形 (マスク) を作り、必要なら横に伸ばす
+        pad = 40
+        mh = int(self.size * 1.6) + pad * 2
+        m = Image.new("L", (int(tw) + pad * 2, mh), 0)
+        draw_tracked(m, pad, pad, self.text, self.f, tr, 255)
+        if self.sx != 1.0:
+            m = m.resize((int(m.width * self.sx), mh), Image.LANCZOS)
+        tw2 = m.width - pad * 2
+        x = {"center": self.x - tw2 / 2, "left": self.x, "right": self.x - tw2}[self.anchor]
         y = self.y + (1 - pin) * self.rise
-        col = self.color + (int(255 * a),)
+        ox, oy = int(round(x - pad)), int(round(y - pad))
+
+        def put(mask, color, alpha, blur=0, dy=0):
+            mm = mask.filter(ImageFilter.GaussianBlur(blur)) if blur else mask
+            lay = Image.new("RGBA", m.size, color + (0,))
+            lay.putalpha(mm.point(lambda v: int(v * alpha)))
+            big = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+            big.paste(lay, (ox, oy + dy))
+            layer.alpha_composite(big)
+
         if self.shadow:
-            sh = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-            draw_tracked(sh, x, y + 3, self.text, self.f, tr, (0, 0, 0, int(170 * a)))
-            layer.alpha_composite(sh.filter(ImageFilter.GaussianBlur(10)))
+            put(m, (0, 0, 0), 0.67 * a, blur=10, dy=3)
         if self.glow:
-            gl = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-            draw_tracked(gl, x, y, self.text, self.f, tr, self.color + (int(200 * a),))
-            layer.alpha_composite(gl.filter(ImageFilter.GaussianBlur(18)))
-        draw_tracked(layer, x, y, self.text, self.f, tr, col)
+            put(m, self.color, 0.8 * a, blur=18)
+        put(m, self.color, a)
 
 
 class Line:

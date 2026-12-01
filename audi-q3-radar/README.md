@@ -21,3 +21,8 @@
   ※ 字間アニメ・光のスイープ・フラッシュ・グレインは MP4 のみ。XML は差し替え・微調整用の素材構成です
 - 再生成：`python3 build.py`（約12分）／確認用：`python3 build.py --preview`
 - エンジン：`../macky_reel/cine.py`（映像）、`../macky_reel/bgm_cine.py`（BGM）
+
+## 無料フォント版（Cinzel）
+- `audi_q3_radar_cinzel.mp4` … 英字見出しを **Cinzel**（SIL OFL・無料）に変えた版。Aviano に近づけるため横に15%伸ばし、サイズ85%・字間75%に調整。アニメーションは元の版と同じ
+- 再生成：`python3 build.py --cinzel`（確認用：`--cinzel --preview`）
+- 本物の Aviano を使う場合は `premiere_aviano/README.md` の手順で

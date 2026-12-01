@@ -195,7 +195,26 @@ def main_no_english():
     print("wrote", outdir)
 
 
+# ---------------------------------------------------------------- 無料フォント版 (Aviano の代わりに Cinzel を横 15% 伸ばして使用)
+def use_cinzel():
+    for e in elements:
+        if isinstance(e, Text) and e.fname.startswith("mont") and "/" not in e.text:
+            e.set_font("cinzel", size=int(e.size * 0.85), sx=1.15)
+            e.track0 *= 0.75
+            e.track1 *= 0.75
+
+
+def main_cinzel():
+    use_cinzel()
+    wav = os.path.join(HERE, "media", "bgm.wav")
+    out, _, _ = C.render(shots, elements, HERE, NAME + "_cinzel", flashes=flashes, glows=glows,
+                         xfade={10: 10}, bgm=wav, brand_from=T[3], brand_to=T[10])
+    print("wrote", out)
+
+
 if __name__ == "__main__":
-    if "--preview" in sys.argv: preview()
+    if "--cinzel" in sys.argv and "--preview" in sys.argv: use_cinzel(); preview()
+    elif "--cinzel" in sys.argv: main_cinzel()
+    elif "--preview" in sys.argv: preview()
     elif "--no-english" in sys.argv: main_no_english()
     else: main()
