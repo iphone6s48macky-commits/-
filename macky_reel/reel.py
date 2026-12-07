@@ -375,3 +375,48 @@ def write_xml(scenes, total, path, name, with_bgm):
 """
     with open(path, "w", encoding="utf-8") as f:
         f.write(xml)
+
+
+# ------------------------------------------------------------------ ナンバープレート隠し (MCS プレート)
+def mcs_plate_image(w=1100, h=550):
+    """日本のナンバープレートと同じ形 (白地・緑文字・枠・ボルト穴) で「MCS」"""
+    s = 4
+    im = Image.new("RGBA", (w * s, h * s), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    green = (22, 92, 52)
+    d.rounded_rectangle((0, 0, w * s - 1, h * s - 1), 34 * s, fill=(246, 247, 244), outline=(150, 152, 150), width=6 * s)
+    d.rounded_rectangle((22 * s, 22 * s, w * s - 22 * s, h * s - 22 * s), 22 * s, outline=green, width=7 * s)
+    for cx in (0.1, 0.9):   # ボルト
+        x, y, r = int(w * s * cx), 70 * s, 26 * s
+        d.ellipse((x - r, y - r, x + r, y + r), fill=(205, 207, 205), outline=(140, 142, 140), width=3 * s)
+        d.line((x - r * 0.6, y, x + r * 0.6, y), fill=(140, 142, 140), width=4 * s)
+    small = font("bold", 78 * s)
+    t = "macky's car shop"
+    tw = d.textbbox((0, 0), t, font=small)
+    d.text(((w * s - (tw[2] - tw[0])) / 2 - tw[0], 60 * s - tw[1]), t, font=small, fill=green)
+    big = font("black", 300 * s)
+    tb = d.textbbox((0, 0), "MCS", font=big)
+    d.text(((w * s - (tb[2] - tb[0])) / 2 - tb[0], 175 * s - tb[1]), "MCS", font=big, fill=green)
+    return im.resize((w, h), Image.LANCZOS)
+
+
+def _coeffs(dst, src):
+    import numpy as np
+    A, B = [], []
+    for (x, y), (u, v) in zip(dst, src):
+        A += [[x, y, 1, 0, 0, 0, -u * x, -u * y], [0, 0, 0, x, y, 1, -v * x, -v * y]]
+        B += [u, v]
+    return np.linalg.solve(np.array(A, float), np.array(B, float)).tolist()
+
+
+def cover_plate(im, quad, shade=0.9):
+    """quad: ナンバーの四隅 [(左上),(右上),(右下),(左下)] (元画像座標)。MCS プレートを遠近に合わせて貼る"""
+    pw, ph = 1100, 550
+    plate = mcs_plate_image(pw, ph)
+    if shade != 1.0:
+        r, g, b, a = plate.split()
+        plate = Image.merge("RGBA", [c.point(lambda v: int(v * shade)) for c in (r, g, b)] + [a])
+    warped = plate.transform(im.size, Image.PERSPECTIVE,
+                             _coeffs(quad, [(0, 0), (pw, 0), (pw, ph), (0, ph)]), Image.BICUBIC)
+    base = im.convert("RGBA"); base.alpha_composite(warped)
+    return base.convert("RGB")
