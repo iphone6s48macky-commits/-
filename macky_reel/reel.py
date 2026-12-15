@@ -235,7 +235,7 @@ def end_overlay(tagline, area="対応エリア：大阪府全域"):
 
 
 # ------------------------------------------------------------------ レンダー
-def render(scenes, out_dir, bgm_cfg=None, name="reel"):
+def render(scenes, out_dir, bgm_cfg=None, name="reel", watermark=None):
     """scenes: dict(plate=Image(scale倍), overlay=RGBA, dur=秒, zoom=(z0,z1),
                      anim='static'|'slide', label=str)"""
     media = os.path.join(out_dir, "media")
@@ -246,6 +246,8 @@ def render(scenes, out_dir, bgm_cfg=None, name="reel"):
 
     t = 0
     for i, s in enumerate(scenes, 1):
+        if "video" in s and "plate" not in s:
+            s["plate"] = s["video"].frame(0, 2, 1.0)
         s["start"] = t
         s["n"] = int(round(s["dur"] * FPS))
         t += s["n"]
@@ -263,10 +265,15 @@ def render(scenes, out_dir, bgm_cfg=None, name="reel"):
             p = k / max(1, s["n"] - 1)
             p = p * p * (3 - 2 * p) * 0.3 + p * 0.7      # ほぼ等速、端だけ少しなめらか
             z = z0 + (z1 - z0) * p
-            # big は sc 倍の解像度。z=1 で全体、z>1 で中央を拡大
-            cw, ch = int(bw / z), int(bh / z)
-            x0, y0 = (bw - cw) // 2, (bh - ch) // 2
-            img = big.crop((x0, y0, x0 + cw, y0 + ch)).resize((W, H), Image.BILINEAR).convert("RGBA")
+            if "video" in s:
+                img = s["video"].frame(k, s["n"], z).convert("RGBA")
+            else:
+                # big は sc 倍の解像度。z=1 で全体、z>1 で中央を拡大
+                cw, ch = int(bw / z), int(bh / z)
+                x0, y0 = (bw - cw) // 2, (bh - ch) // 2
+                img = big.crop((x0, y0, x0 + cw, y0 + ch)).resize((W, H), Image.BILINEAR).convert("RGBA")
+            if watermark is not None and s.get("watermark", True):
+                img.alpha_composite(watermark, (W - watermark.width - 40, 150))
             ov = s["overlay"]
             anim = s.get("anim", "slide")
             if anim == "slide":
@@ -420,3 +427,54 @@ def cover_plate(im, quad, shade=0.9):
                              _coeffs(quad, [(0, 0), (pw, 0), (pw, ph), (0, ph)]), Image.BICUBIC)
     base = im.convert("RGBA"); base.alpha_composite(warped)
     return base.convert("RGB")
+
+
+
+# ------------------------------------------------------------------ 動画クリップ
+class VideoClip:
+    """動画の一部を縦 1080x1920 の背景として使う。
+    mode='fill': 画面いっぱい (fx, fy で寄せる位置) / 'fit': 横幅に合わせ、上下はぼかし背景
+    blur_boxes: モザイクをかける矩形 (回転補正後の元動画の座標)"""
+    def __init__(self, path, t0, dur, mode="fill", fx=0.5, fy=0.5, blur_boxes=(), speed=1.0):
+        import tempfile
+        self.mode, self.fx, self.fy, self.blur = mode, fx, fy, blur_boxes
+        self.dir = tempfile.mkdtemp(prefix="vclip_")
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-ss", str(t0), "-i", path,
+                        "-t", str(dur * speed + 0.3), "-vf", f"setpts=PTS/{speed},fps={FPS}",
+                        "-q:v", "2", os.path.join(self.dir, "%04d.jpg")], check=True)
+        self.files = sorted(os.listdir(self.dir))
+
+    def frame(self, k, n, z=1.0):
+        f = self.files[min(k, len(self.files) - 1)]
+        im = Image.open(os.path.join(self.dir, f)).convert("RGB")
+        for b in self.blur:
+            reg = im.crop(b)
+            sm = reg.resize((max(1, reg.width // 18), max(1, reg.height // 18)))
+            im.paste(sm.resize(reg.size, Image.NEAREST), b)
+        im = _grade(im)
+        iw, ih = im.size
+        if self.mode == "fill":
+            r = max(W / iw, H / ih) * z
+            nw, nh = int(iw * r) + 1, int(ih * r) + 1
+            big = im.resize((nw, nh), Image.BILINEAR)
+            x0 = int((nw - W) * self.fx); y0 = int((nh - H) * self.fy)
+            return big.crop((x0, y0, x0 + W, y0 + H))
+        r = max(W / iw, H / ih)
+        bg = im.resize((int(iw * r) + 1, int(ih * r) + 1), Image.BILINEAR)
+        bg = bg.crop(((bg.width - W) // 2, (bg.height - H) // 2, (bg.width - W) // 2 + W, (bg.height - H) // 2 + H))
+        bg = ImageEnhance.Brightness(bg.filter(ImageFilter.GaussianBlur(40))).enhance(0.5)
+        r = W / iw * z
+        fg = im.resize((int(iw * r), int(ih * r)), Image.BILINEAR)
+        bg.paste(fg, (int(W / 2 - fg.width * self.fx), int(H * self.fy - fg.height / 2)))
+        return bg
+
+
+def round_logo(path, size=150):
+    """黒地の丸いロゴを、丸く切り抜いたバッジにする (ウォーターマーク用)"""
+    im = Image.open(path).convert("RGB")
+    s = min(im.size); im = im.crop(((im.width - s) // 2, (im.height - s) // 2, (im.width + s) // 2, (im.height + s) // 2))
+    im = im.resize((size * 4, size * 4), Image.LANCZOS)
+    m = Image.new("L", im.size, 0)
+    ImageDraw.Draw(m).ellipse((size * 0.24, size * 0.24, size * 3.76, size * 3.76), fill=235)
+    out = im.convert("RGBA"); out.putalpha(m)
+    return out.resize((size, size), Image.LANCZOS)
