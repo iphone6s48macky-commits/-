@@ -12,9 +12,24 @@ import numpy as np
 SR = 48000
 
 
-def make_bgm(out, duration, cuts, drop=None, hits=(), outro=None, bpm=120, seed=7):
+STYLES = {
+    # 名前: (BPM, コード進行 [(ベース音, [和音])...], ハイハットのスウィング量, アルペジオの並び, 説明)
+    "pop":   (120, [(57, [57, 60, 64]), (53, [53, 57, 60]), (48, [55, 60, 64]), (55, [55, 59, 62])], 0.0,
+              [0, 1, 2, 1, 2, 0, 1, 2], "明るいEDMポップ (Aマイナー)"),
+    "funk":  (100, [(50, [62, 66, 69, 72]), (55, [59, 62, 67, 71]), (52, [64, 67, 71, 74]), (57, [61, 64, 69, 73])], 0.18,
+              [0, 2, 1, 3, 2, 0, 3, 1], "ファンキーなグルーヴ (Dメジャー、跳ねるリズム)"),
+    "chill": (88, [(53, [57, 60, 64, 67]), (55, [59, 62, 65, 69]), (52, [55, 59, 62, 67]), (57, [60, 64, 67, 71])], 0.10,
+              [0, 2, 3, 2, 1, 3, 2, 0], "落ち着いたローファイ・チル (Fメジャー7)"),
+    "rock":  (138, [(52, [52, 59, 64]), (48, [48, 55, 60]), (50, [50, 57, 62]), (55, [55, 62, 67])], 0.0,
+              [0, 1, 2, 0, 1, 2, 0, 2], "疾走感のあるロック (Eマイナー)"),
+}
+
+
+def make_bgm(out, duration, cuts, drop=None, hits=(), outro=None, bpm=None, seed=7, style="pop"):
     rng = np.random.default_rng(seed)
     N = int(SR * duration)
+    sbpm, CHS, SWING, SEQ, _ = STYLES[style]
+    bpm = bpm or sbpm
     BEAT = 60 / bpm
     BAR = 4 * BEAT
     L = np.zeros(N); R = np.zeros(N)
@@ -96,7 +111,7 @@ def make_bgm(out, duration, cuts, drop=None, hits=(), outro=None, bpm=120, seed=
         return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 2.2)
 
     # Am - F - C - G ループ
-    CH = [(57, [57, 60, 64]), (53, [53, 57, 60]), (48, [55, 60, 64]), (55, [55, 59, 62])]
+    CH = CHS
     def chord(t): return CH[int(t // BAR) % 4]
 
     # パッド
@@ -128,13 +143,13 @@ def make_bgm(out, duration, cuts, drop=None, hits=(), outro=None, bpm=120, seed=
         if bp % 4 == 0:
             add(kick(), t, 0.95)
             if round((t - drop) / BEAT) % 2 == 1: add(clap(), t, 0.55)
+        sw = SWING * step if bp % 2 == 1 else 0.0
         if bp % 4 == 2: add(hat(True), t, 0.5, 0.2)
-        elif bp % 2 == 1: add(hat(), t, 0.35, -0.2)
+        elif bp % 2 == 1: add(hat(), t + sw, 0.35, -0.2)
         if bp % 2 == 0:
             n = int(step * 2 * SR); f = hz(root - 12)
             add(lp(saw(f, n) * 0.6 + sine(f, n), 14) * env(n, 0.003, 0.18, 0.4, 0.02), t, 0.55)
-        seq = [0, 1, 2, 1, 2, 0, 1, 2]
-        m = notes[seq[idx % 8]] + 24 + (12 if idx % 8 == 4 else 0)
+        m = notes[SEQ[idx % 8] % len(notes)] + 24 + (12 if idx % 8 == 4 else 0)
         n = int(step * 1.6 * SR)
         ar = lp(saw(hz(m), n, 0.003), 6) * env(n, 0.002, 0.09, 0, 0.02)
         pan = 0.35 if idx % 2 else -0.35
