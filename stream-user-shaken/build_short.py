@@ -32,12 +32,13 @@ def fit(im, w, h, fx=0.5, fy=0.5):
     return im.crop((x, y, x + w, y + h))
 
 
-# ブレーキフルード BEFORE / AFTER を上下に並べた素材
-def make_brake_compare():
-    out = P2("brake_compare.jpg")
+# クリアランスランプ 消灯 / 点灯 を上下に並べた素材
+def make_lamp_compare():
+    out = P2("lamp_compare.jpg")
+    crop = lambda im: im.crop((int(im.width * 0.10), int(im.height * 0.05), int(im.width * 0.80), int(im.height * 0.62)))
     c = Image.new("RGB", (1080, 1920), (10, 10, 10))
-    c.paste(fit(load(P1("brake_before.jpg")), 1080, 950, fy=0.4), (0, 0))
-    c.paste(fit(load(P1("brake_after.jpg")), 1080, 950, fy=0.4), (0, 970))
+    c.paste(fit(crop(load(P2("head_off.jpg"))), 1080, 950), (0, 0))
+    c.paste(fit(crop(load(P2("head_on.jpg"))), 1080, 950), (0, 970))
     c.save(out, quality=95)
     return out
 
@@ -77,12 +78,14 @@ def hook_overlay():
     return lay
 
 
-def brake_overlay():
+def lamp_overlay():
     lay = Image.new("RGBA", (R.W, R.H), (0, 0, 0, 0))
     R.badge(lay)
-    R.pill(lay, 150, 820, "BEFORE", R.font("black", 50), bg=GRAY, ph=84)
-    R.pill(lay, 150, 1790, "AFTER", R.font("black", 50), ph=84)
-    R.caption(lay, 880, "ブレーキフルード交換", "色の違い、分かりますか？")
+    R.pill(lay, 150, 280, "球切れ", R.font("black", 50), bg=(30, 30, 34), ph=84)
+    R.pill(lay, 150, 1790, "交換後", R.font("black", 50), ph=84)
+    ImageDraw.Draw(lay).ellipse((520, 330, 960, 760), outline=(255, 220, 0, 255), width=12)
+    st = stamp(220, "NG"); lay.alpha_composite(st, (R.W - st.width - 30, 260))
+    R.caption(lay, 880, ["これ、車検通りません"], "クリアランスランプが点かない")
     return lay
 
 
@@ -117,7 +120,7 @@ def scenes():
              overlay=cap("締めたらマーキング", "締め忘れチェックの目印")),
         dict(label="oil_in", dur=4.0, zoom=(1.0, 1.0), video=vclip("v_IMG_8749.mp4", 20.0, 4.0, fy=0.6),
              overlay=cap("新しいオイルを注入", "量をはかってエンジンへ")),
-        dict(label="brake", dur=4.0, zoom=(1.0, 1.03), plate=R.photo_plate(make_brake_compare()), overlay=brake_overlay(),
+        dict(label="lamp", dur=4.0, zoom=(1.0, 1.03), plate=R.photo_plate(make_lamp_compare()), overlay=lamp_overlay(),
              anim="static"),
         dict(label="bulb", dur=4.0, zoom=(1.0, 1.08), plate=R.photo_plate(P2("bulb_on.jpg"), fx=0.4, fy=0.45),
              overlay=cap("切れていたポジション球", "新品に交換して点灯OK")),
