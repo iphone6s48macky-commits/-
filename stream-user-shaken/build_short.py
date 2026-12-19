@@ -157,64 +157,70 @@ def stamp(size=300, text="合格"):
     return im.rotate(-14, resample=Image.BICUBIC).resize((size, size), Image.LANCZOS)
 
 
+def ng_stamp(size=300, text="NG"):
+    return stamp(size, text)
+
+
 def thumbnails():
+    """「これ、車検通りません。」— クリアランスランプが点かない / 交換後に点灯 を比較"""
     out = os.path.join(HERE, "thumb"); os.makedirs(out, exist_ok=True)
-    before, after = load(P1("brake_before.jpg")), load(P1("brake_after.jpg"))
+    off = load(P2("head_off.jpg"))    # IMG_8711: ランプ消灯 (球切れ)
+    on = load(P2("head_on.jpg"))      # IMG_8713: 交換後に点灯
+    # ランプ部分を寄せる (横長写真の中央やや右上)
+    crop = lambda im: im.crop((int(im.width * 0.10), int(im.height * 0.05), int(im.width * 0.80), int(im.height * 0.62)))
+    off_c, on_c = crop(off), crop(on)
+
     # ---- リール表紙 1080x1920
     W, H = 1080, 1920
-    c = Image.new("RGB", (W, H), (12, 12, 14))
-    c.paste(ImageEnhance.Contrast(fit(load(P1("front_mcs.jpg")), W, 1000, fy=0.55)).enhance(1.05), (0, 0))
-    c = c.convert("RGBA")
+    c = Image.new("RGB", (W, H), (12, 12, 14)).convert("RGBA")
     lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    d = ImageDraw.Draw(lay)
-    for y in range(0, 1000):
-        a = int(230 * max(0, 1 - y / 640) ** 1.2) if y < 640 else int(200 * ((y - 700) / 300)) if y > 700 else 0
-        d.line((0, y, W, y), fill=(12, 12, 14, max(0, min(255, a))))
-    c.alpha_composite(lay)
-    lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    R.pill(lay, W // 2, 120, "HONDA STREAM", R.font("xbold", 42), ph=78)
-    y = 230
-    y += text_c(lay, W // 2, y, "ユーザー車検", 140) + 26
-    y += text_c(lay, W // 2, y, "やってみた結果…", 110, fill=R.YELLOW, maxw=1000) + 20
-    # 比較ブロック
-    bw, bh, gap, top = 500, 560, 20, 1010
-    for i, (im, lab, col) in enumerate(((before, "交換前", GRAY), (after, "交換後", R.RED))):
-        x = (W - (bw * 2 + gap)) // 2 + i * (bw + gap)
-        ImageDraw.Draw(lay).rounded_rectangle((x - 8, top - 8, x + bw + 8, top + bh + 8), 18, fill=(255, 255, 255, 255))
-        lay.paste(fit(im, bw, bh, fy=0.45), (x, top))
-        R.pill(lay, x + bw // 2, top + bh - 76, lab, R.font("black", 40), bg=col, ph=66)
-    text_c(lay, W // 2, top + bh + 40, "この色の差、ヤバくない？", 70, maxw=1000)
-    text_c(lay, W // 2, top + bh + 150, "ブレーキフルード 交換前 → 交換後", 38, weight="bold", maxw=960, stroke=3)
-    st = stamp(330); lay.alpha_composite(st, (W - st.width - 30, 560))
-    lay.alpha_composite(LOGO.resize((120, 120)), (30, 1800))
-    text_c(lay, 310, 1835, "@car_macky", 40, weight="bold", stroke=3)
+    R.pill(lay, W // 2, 110, "HONDA STREAM", R.font("xbold", 42), ph=78)
+    y = 215
+    y += text_c(lay, W // 2, y, "ユーザー車検", 130) + 22
+    y += text_c(lay, W // 2, y, "やってみた結果…", 96, maxw=1000) + 40
+    ImageDraw.Draw(lay).rounded_rectangle((40, y - 10, W - 40, y + 150), 24, fill=(220, 22, 40, 255))
+    text_c(lay, W // 2, y + 12, "これ、車検通りません。", 96, maxw=960, stroke=4)
+    top = y + 200
+    bw, bh, gap = W - 80, 520, 26
+    for i, (im, lab, col, note) in enumerate(((off_c, "球切れ", GRAY, "クリアランスランプが点かない"),
+                                              (on_c, "交換後", R.RED, "新品に交換して点灯OK"))):
+        yy = top + i * (bh + gap)
+        ImageDraw.Draw(lay).rounded_rectangle((32, yy - 8, 48 + bw, yy + bh + 8), 18, fill=(255, 255, 255, 255))
+        lay.paste(fit(im, bw, bh, fy=0.5), (40, yy))
+        R.pill(lay, 40 + 150, yy + 24, lab, R.font("black", 44), bg=col, ph=74)
+        f = R.font("black", 44); w, h, _, _ = R.tsize(note, f)
+        ImageDraw.Draw(lay).rounded_rectangle((40, yy + bh - 92, 40 + w + 70, yy + bh), 0, fill=(10, 10, 12, 200))
+        R.draw_text(lay, (75, yy + bh - 80), note, f, shadow=False)
+    st = ng_stamp(260); lay.alpha_composite(st, (W - st.width - 40, top + 40))
+    # 消灯側のランプ位置に赤丸
+    ImageDraw.Draw(lay).ellipse((560, top + 120, 900, top + 400), outline=(255, 220, 0, 255), width=10)
+    lay.alpha_composite(LOGO.resize((110, 110)), (30, H - 130))
+    text_c(lay, 300, H - 96, "@car_macky", 40, weight="bold", stroke=3)
     c.alpha_composite(lay)
     c.convert("RGB").save(os.path.join(out, "stream_thumb_reel_1080x1920.jpg"), quality=95)
 
     # ---- YouTube 1280x720
     W, H = 1280, 720
     c = Image.new("RGB", (W, H), (12, 12, 14))
-    c.paste(ImageEnhance.Brightness(fit(load(P1("front_mcs.jpg")), 700, 720, fy=0.45)).enhance(0.5), (0, 0))
-    c.paste(fit(before, 290, 720, fy=0.45), (700, 0))
-    c.paste(fit(after, 290, 720, fy=0.45), (990, 0))
+    c.paste(fit(off_c, 640, 360, fy=0.5), (640, 0))
+    c.paste(fit(on_c, 640, 360, fy=0.5), (640, 360))
     c = c.convert("RGBA")
     lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(lay)
-    for x in range(0, 760):
-        d.line((x, 0, x, H), fill=(0, 0, 0, int(205 * max(0, 1 - x / 760) ** 0.8)))
-    d.rectangle((696, 0, 704, H), fill=R.RED + (255,))
-    d.rectangle((986, 0, 994, H), fill=(255, 255, 255, 255))
-    c.alpha_composite(lay)
-    lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    R.pill(lay, 350, 50, "HONDA STREAM", R.font("xbold", 34), ph=62)
-    y = 140
-    y += text_c(lay, 350, y, "ユーザー車検", 110, maxw=660) + 20
-    y += text_c(lay, 350, y, "やってみた結果…", 86, fill=R.YELLOW, maxw=660) + 30
-    text_c(lay, 350, y, "この色の差、ヤバくない？", 50, maxw=640)
-    R.pill(lay, 845, H - 90, "交換前", R.font("black", 34), bg=GRAY, ph=60)
-    R.pill(lay, 1135, H - 90, "交換後", R.font("black", 34), ph=60)
-    st = stamp(230); lay.alpha_composite(st, (470, 470))
-    lay.alpha_composite(LOGO.resize((110, 110)), (W - 125, 15))
+    d.rectangle((632, 0, 640, H), fill=R.RED + (255,))
+    d.rectangle((640, 356, W, 364), fill=(255, 255, 255, 255))
+    R.pill(lay, 320, 40, "HONDA STREAM", R.font("xbold", 32), ph=58)
+    y = 120
+    y += text_c(lay, 320, y, "ユーザー車検", 96, maxw=600) + 14
+    y += text_c(lay, 320, y, "やってみた結果…", 70, maxw=600) + 36
+    d.rounded_rectangle((24, y - 8, 616, y + 250), 20, fill=(220, 22, 40, 255))
+    text_c(lay, 320, y + 10, "これ、車検", 84, maxw=560, stroke=4)
+    text_c(lay, 320, y + 130, "通りません。", 92, fill=R.YELLOW, maxw=560, stroke=4)
+    R.pill(lay, 720, 20, "球切れ", R.font("black", 32), bg=GRAY, ph=56)
+    R.pill(lay, 720, 380, "交換後", R.font("black", 32), ph=56)
+    st = ng_stamp(170); lay.alpha_composite(st, (W - 190, 20))
+    d.ellipse((900, 40, 1110, 230), outline=(255, 220, 0, 255), width=7)
+    lay.alpha_composite(LOGO.resize((96, 96)), (20, H - 112))
     c.alpha_composite(lay)
     c.convert("RGB").save(os.path.join(out, "stream_thumb_youtube_1280x720.jpg"), quality=95)
 
