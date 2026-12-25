@@ -23,6 +23,11 @@ def square(im, fx=0.5, fy=0.5, z=1.0):
     return im.crop((x, y, x + S, y + S))
 
 
+def box(im, b, w=S, h=S):
+    """元画像の矩形 b=(x0,y0,x1,y1) を切り出して w×h に (縦横比は b に合わせて調整済みの前提)"""
+    return im.crop(b).resize((w, h), Image.LANCZOS)
+
+
 def beautify(im, bright=1.08, warm=0.0):
     """明るく・すっきり・少しシャープに"""
     im = ImageEnhance.Brightness(im).enhance(bright)
@@ -51,30 +56,32 @@ def save(im, lay, name):
 
 
 # 1) 商品メイン (泡クリーナーと靴)
-im = beautify(square(load("s04.jpg"), fx=0.42, fy=0.5, z=1.05), bright=1.12)
+im = beautify(box(load("s04.jpg"), (560, 250, 1810, 1500)), bright=1.12)
 lay = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-label(lay, 40, 40, "水のいらない", 50, bg=SKY)
-label(lay, 40, 130, "スニーカーシャンプー", 64)
+f1, f2 = R.font("black", 50), R.font("black", 50)
+w1 = R.tsize("水のいらない", f1)[0] + 52; w2 = R.tsize("スニーカーシャンプー", f2)[0] + 52
+label(lay, S - 40 - w1, 40, "水のいらない", 50, bg=SKY)
+label(lay, S - 40 - w2, 130, "スニーカーシャンプー", 50)
 label(lay, 40, S - 120, "皮革・合皮・布地OK", 44, bg=WHITE, fg=NAVY)
 save(im, lay, "01_main.jpg")
 
 # 2) 泡をのせたところ
-im = beautify(square(load("s05.jpg"), fx=0.4, fy=0.55), bright=1.1)
+im = beautify(box(load("s05.jpg"), (640, 180, 1970, 1510)), bright=1.1)
 lay = Image.new("RGBA", (S, S), (0, 0, 0, 0))
 label(lay, 40, 40, "モコモコ泡を出して", 56)
 label(lay, 40, 140, "ブラシでこするだけ", 56, bg=SKY)
 save(im, lay, "02_foam.jpg")
 
 # 3) ソールまで
-im = beautify(square(load("s06.jpg"), fx=0.35, fy=0.95, z=1.3), bright=1.06)
+im = beautify(box(load("s06.jpg"), (560, 520, 1550, 1510)), bright=1.06)
 lay = Image.new("RGBA", (S, S), (0, 0, 0, 0))
 label(lay, 40, S - 230, "水を使わないから", 52)
 label(lay, 40, S - 130, "部屋でもお手入れできる", 52, bg=SKY)
 save(im, lay, "03_sole.jpg")
 
 # 4) ビフォーアフター (左右に並べる)
-before = beautify(load("s03.jpg"), bright=1.04)
-after = beautify(load("s09.jpg"), bright=1.08)
+before = beautify(box(load("s03.jpg"), (640, 420, 1380, 1510), 534, 787), bright=1.04)
+after = beautify(box(load("s07.jpg"), (560, 420, 1300, 1510), 534, 787), bright=1.08)
 c = Image.new("RGB", (S, S), WHITE)
 half = (S - 12) // 2
 def col(im, fx):
@@ -82,8 +89,8 @@ def col(im, fx):
     im = im.resize((int(im.width * r) + 1, S), Image.LANCZOS)
     x = int((im.width - half) * fx)
     return im.crop((x, 0, x + half, S))
-c.paste(col(before, 0.28), (0, 0))
-c.paste(col(after, 0.18), (half + 12, 0))
+c.paste(col(before, 0.5), (0, 0))
+c.paste(col(after, 0.5), (half + 12, 0))
 lay = Image.new("RGBA", (S, S), (0, 0, 0, 0))
 label(lay, 30, 30, "BEFORE", 48, bg=(95, 95, 100))
 label(lay, half + 42, 30, "AFTER", 48, bg=(220, 22, 40))
@@ -93,5 +100,5 @@ ImageDraw.Draw(lay).text(((S - w) / 2 - ox, S - 60 - h / 2 - oy), "黒ずみス�
 save(c, lay, "04_before_after.jpg")
 
 # 5) 文字なし (シンプル版)
-beautify(square(load("s04.jpg"), fx=0.42, fy=0.5, z=1.05), bright=1.12).save(os.path.join(OUT, "05_main_notext.jpg"), quality=95)
+beautify(box(load("s04.jpg"), (560, 250, 1810, 1500)), bright=1.12).save(os.path.join(OUT, "05_main_notext.jpg"), quality=95)
 print("done")
